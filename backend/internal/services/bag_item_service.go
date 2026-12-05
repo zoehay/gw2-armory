@@ -29,20 +29,20 @@ type BagItemServiceInterface interface {
 }
 
 type BagItemService struct {
-	BagItemRepository *repositories.BagItemRepository
-	CharacterProvider providers.CharacterDataProvider
-	AccountProvider   providers.AccountDataProvider
-	ItemService       ItemServiceInterface
-	MissingItems      *MissingItemFetcher
+	BagItemRepository  *repositories.BagItemRepository
+	CharacterProvider  providers.CharacterDataProvider
+	AccountProvider    providers.AccountDataProvider
+	ItemService        ItemServiceInterface
+	MissingItemFetcher *MissingItemFetcher
 }
 
 func NewBagItemService(bagItemRepository *repositories.BagItemRepository, characterProvider providers.CharacterDataProvider, accountProvider providers.AccountDataProvider, itemService ItemServiceInterface) *BagItemService {
 	return &BagItemService{
-		BagItemRepository: bagItemRepository,
-		CharacterProvider: characterProvider,
-		AccountProvider:   accountProvider,
-		ItemService:       itemService,
-		MissingItems:      NewMissingItemFetcher(itemService),
+		BagItemRepository:  bagItemRepository,
+		CharacterProvider:  characterProvider,
+		AccountProvider:    accountProvider,
+		ItemService:        itemService,
+		MissingItemFetcher: NewMissingItemFetcher(itemService),
 	}
 }
 
@@ -201,7 +201,7 @@ func (service *BagItemService) GetFilteredAccountInventory(accountID string, sea
 
 // FetchMissingItems queues the items for a background fetch and returns immediately
 func (service *BagItemService) FetchMissingItems(itemIDs []int64) {
-	service.MissingItems.Enqueue(itemIDs)
+	service.MissingItemFetcher.Enqueue(itemIDs)
 }
 
 func splitArray(arr []int, chunkSize int) [][]int {

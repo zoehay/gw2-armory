@@ -48,7 +48,7 @@ func (s *InventoryHandlerTestSuite) SetupSuite() {
 
 func (s *InventoryHandlerTestSuite) TearDownSuite() {
 	// background item fetches must not write into the next suite's tables
-	s.Service.BagItemService.MissingItems.Wait()
+	s.Service.BagItemService.MissingItemFetcher.Wait()
 
 	dropTables := []string{"db_accounts", "db_sessions", "db_bag_items", "db_items"}
 	err := testutils.TearDownTruncateTables(s.Repository, dropTables)
