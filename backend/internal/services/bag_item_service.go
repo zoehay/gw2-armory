@@ -29,18 +29,20 @@ type BagItemServiceInterface interface {
 }
 
 type BagItemService struct {
-	BagItemRepository *repositories.BagItemRepository
-	CharacterProvider providers.CharacterDataProvider
-	AccountProvider   providers.AccountDataProvider
-	ItemService       ItemServiceInterface
+	BagItemRepository  *repositories.BagItemRepository
+	CharacterProvider  providers.CharacterDataProvider
+	AccountProvider    providers.AccountDataProvider
+	ItemService        ItemServiceInterface
+	MissingItemFetcher *MissingItemFetcher
 }
 
 func NewBagItemService(bagItemRepository *repositories.BagItemRepository, characterProvider providers.CharacterDataProvider, accountProvider providers.AccountDataProvider, itemService ItemServiceInterface) *BagItemService {
 	return &BagItemService{
-		BagItemRepository: bagItemRepository,
-		CharacterProvider: characterProvider,
-		AccountProvider:   accountProvider,
-		ItemService:       itemService,
+		BagItemRepository:  bagItemRepository,
+		CharacterProvider:  characterProvider,
+		AccountProvider:    accountProvider,
+		ItemService:        itemService,
+		MissingItemFetcher: NewMissingItemFetcher(itemService),
 	}
 }
 
@@ -197,26 +199,9 @@ func (service *BagItemService) GetFilteredAccountInventory(accountID string, sea
 	return inventory, nil
 }
 
+// FetchMissingItems queues the items for a background fetch and returns immediately
 func (service *BagItemService) FetchMissingItems(itemIDs []int64) {
-	noDuplicates := removeDuplicates(itemIDs)
-	chunks := splitArray(noDuplicates, maxItemIDsPerRequest)
-	for _, chunk := range chunks {
-		if err := service.ItemService.FetchAndStoreItemsByID(chunk); err != nil {
-			fmt.Printf("error fetching missing items %v: %v\n", chunk, err)
-		}
-	}
-}
-
-func removeDuplicates(inputIDs []int64) []int {
-	intMap := make(map[int64]bool)
-	var noDuplicates []int
-	for _, id := range inputIDs {
-		if _, value := intMap[id]; !value {
-			intMap[id] = true
-			noDuplicates = append(noDuplicates, int(id))
-		}
-	}
-	return noDuplicates
+	service.MissingItemFetcher.Enqueue(itemIDs)
 }
 
 func splitArray(arr []int, chunkSize int) [][]int {
